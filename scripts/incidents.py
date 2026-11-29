@@ -71,8 +71,19 @@ def parse(raw):
 
 if __name__ == "__main__":
     request = urllib.request.Request(SOURCE, headers={"User-Agent":"OnaCodinenca-Transit/0.2","Accept":"application/xml"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        raw = response.read(20_000_001)
+    import time
+    import urllib.error
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                print("SCT HTTP", response.status, "Content-Type:", response.headers.get("Content-Type"), flush=True)
+                raw = response.read(20_000_001)
+            break
+        except (urllib.error.URLError, TimeoutError) as exc:
+            print(f"SCT download attempt {attempt+1}/3: {exc}", flush=True)
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt+1))
     if len(raw)>20_000_000:
         raise ValueError("Feed too large")
     data = parse(raw)
